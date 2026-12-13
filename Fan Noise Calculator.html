@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fan Noise Calculator</title>
+<style>
+  :root{
+    --purple:#6d4aff;
+    --purple-dark:#5836d9;
+    --purple-light:#efeaff;
+    --bg:#f7f6fb;
+    --card:#ffffff;
+    --text:#1c1b22;
+    --muted:#6f6c7a;
+    --border:#e4e1ef;
+    --good:#1a8a5a;
+    --warn:#b3660f;
+    --bad:#c0392b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--text);line-height:1.5;
+  }
+  header{
+    background:var(--purple);color:#fff;padding:2rem 1rem 1.6rem;text-align:center;
+  }
+  header h1{font-size:1.6rem;font-weight:700;letter-spacing:.2px}
+  header p{opacity:.92;font-size:.95rem;margin-top:.35rem}
+  .wrap{max-width:880px;margin:0 auto;padding:1.2rem 1rem 3rem}
+
+  /* Tabs */
+  nav.tabs{
+    display:flex;gap:.4rem;flex-wrap:wrap;margin:-1.4rem auto 1.4rem;max-width:880px;
+    padding:0 1rem;position:relative;z-index:2;
+  }
+  nav.tabs button{
+    flex:1 1 auto;min-width:140px;border:none;border-radius:10px 10px 0 0;
+    background:#dcd5f7;color:var(--purple-dark);font-weight:600;font-size:.9rem;
+    padding:.75rem .8rem;cursor:pointer;transition:background .15s;
+  }
+  nav.tabs button:hover{background:#cfc4f2}
+  nav.tabs button.active{background:var(--card);color:var(--purple);box-shadow:0 -2px 8px rgba(109,74,255,.12)}
+
+  .panel{display:none;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.4rem;box-shadow:0 2px 10px rgba(28,27,34,.05)}
+  .panel.active{display:block}
+
+  h2{font-size:1.15rem;color:var(--purple-dark);margin-bottom:.2rem}
+  .sub{color:var(--muted);font-size:.9rem;margin-bottom:1rem}
+  .formula{
+    background:var(--purple-light);border-radius:8px;padding:.65rem .9rem;
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88rem;
+    color:var(--purple-dark);margin:0 0 1rem;
+  }
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.9rem}
+  label{display:block;font-size:.82rem;font-weight:600;color:var(--muted);margin-bottom:.25rem}
+  input[type=number],select{
+    width:100%;padding:.55rem .6rem;border:1px solid var(--border);border-radius:8px;
+    font-size:1rem;background:#fff;color:var(--text);
+  }
+  input[type=number]:focus,select:focus{outline:2px solid var(--purple);border-color:var(--purple)}
+  .field .unit{font-size:.78rem;color:var(--muted)}
+  .hidden{display:none}
+  .results{margin-top:1.1rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.7rem}
+  .kpi{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:.8rem .9rem}
+  .kpi .t{font-size:.76rem;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+  .kpi .v{font-size:1.45rem;font-weight:700;color:var(--text);margin-top:.15rem}
+  .kpi.hl{background:var(--purple);border-color:var(--purple)}
+  .kpi.hl .t{color:#e6defc}
+  .kpi.hl .v{color:#fff}
+  .note{font-size:.83rem;color:var(--muted);margin-top:.8rem}
+
+  hr.sep{border:none;border-top:1px dashed var(--border);margin:1.4rem 0}
+
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th{font-size:.78rem;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);text-align:left;padding:.4rem .5rem;border-bottom:2px solid var(--border)}
+  td{padding:.35rem .5rem;border-bottom:1px solid var(--border)}
+  td input{width:100%;border:1px solid transparent;border-radius:6px;padding:.35rem .4rem;font-size:.95rem;background:transparent}
+  td input:focus{background:#fff;border-color:var(--purple);outline:none}
+  td.res{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+  td.res.bad{color:var(--bad);font-weight:600}
+  .rowbtn{background:none;border:none;color:var(--muted);cursor:pointer;font-size:1.1rem;padding:.2rem .4rem}
+  .rowbtn:hover{color:var(--bad)}
+  .btn{
+    display:inline-block;border:none;border-radius:8px;padding:.55rem 1rem;
+    font-weight:600;font-size:.9rem;cursor:pointer;transition:background .15s;
+  }
+  .btn.primary{background:var(--purple);color:#fff}
+  .btn.primary:hover{background:var(--purple-dark)}
+  .btn.ghost{background:transparent;color:var(--purple);border:1px solid var(--purple)}
+  .btn.ghost:hover{background:var(--purple-light)}
+  .actions{margin-top:.9rem;display:flex;gap:.6rem;flex-wrap:wrap}
+
+  .mode-toggle{display:flex;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap}
+  .mode-toggle label{
+    display:flex;align-items:center;gap:.4rem;font-size:.88rem;font-weight:600;
+    color:var(--text);background:var(--bg);border:1px solid var(--border);
+    border-radius:8px;padding:.45rem .8rem;cursor:pointer;margin-bottom:0;
+  }
+  .mode-toggle input{accent-color:var(--purple);width:auto}
+  .mode-toggle label.on{border-color:var(--purple);background:var(--purple-light)}
+
+  .badge{display:inline-block;font-size:.75rem;font-weight:700;border-radius:999px;padding:.15rem .6rem;margin-left:.4rem;vertical-align:middle}
+  .badge.ok{background:#e2f4ec;color:var(--good)}
+  .badge.mid{background:#fdf1de;color:var(--warn)}
+  .badge.err{background:#fbe4e1;color:var(--bad)}
+
+  .chart-wrap{margin-top:1.2rem;border:1px solid var(--border);border-radius:10px;padding:.6rem;background:#fff}
+  svg{display:block;width:100%;height:auto}
+
+  footer{text-align:center;color:var(--muted);font-size:.8rem;padding:1rem;border-top:1px solid var(--border);margin-top:1rem}
+  footer a{color:var(--purple);text-decoration:none}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Fan Noise Calculator</h1>
+  <p>Speed–noise law, factor fitting, sound power ⇄ sound pressure, distance profiles and multi-fan summation</p>
+</header>
+
+<nav class="tabs">
+  <button class="active" data-tab="speed">Speed → Noise</button>
+  <button data-tab="fit">Find factor k</button>
+  <button data-tab="distance">Lw ⇄ Lp(A)</button>
+  <button data-tab="profile">Lp(A) profile</button>
+  <button data-tab="sum">Multi-fan sum</button>
+</nav>
+
+<div class="wrap">
+
+<!-- ================= SPEED -> NOISE ================= -->
+<section class="panel active" id="panel-speed">
+  <h2>Speed change → noise change</h2>
+  <p class="sub">Estimate the new sound level when the fan speed changes. The exponent (factor) is adjustable — 50 is the classic rule of thumb. Enter the known level as either sound power (Lw) or sound pressure (Lp) at a distance.</p>
+  <div class="formula">ΔL = k · log₁₀(n₂ / n₁) &nbsp;&nbsp;→&nbsp;&nbsp; level₂ = level₁ + ΔL &nbsp;&nbsp;(ΔL is the same for Lw and Lp)</div>
+
+  <div class="mode-toggle" id="sp-type-toggle">
+    <label class="on"><input type="radio" name="sp-type" value="lw" checked> Input is Lw (sound power)</label>
+    <label><input type="radio" name="sp-type" value="lp"> Input is Lp (sound pressure at distance)</label>
+  </div>
+
+  <div class="grid">
+    <div class="field"><label id="sp-lbl">Sound power Lw — dB(A)</label><input type="number" id="sp-lw1" value="80" step="0.1"></div>
+    <div class="field"><label>Reference speed n₁ (%)</label><input type="number" id="sp-n1" value="100" step="1" min="1"></div>
+    <div class="field"><label>New speed n₂ (%)</label><input type="number" id="sp-n2" value="50" step="1" min="1"></div>
+    <div class="field"><label>Factor k <span class="unit">(default 50)</span></label><input type="number" id="sp-k" value="50" step="0.1" min="0.1"></div>
+    <div class="field hidden" id="sp-r-field"><label>Distance for Lp — m</label><input type="number" id="sp-r" value="2" step="0.1" min="0.1"></div>
+  </div>
+
+  <div class="results" id="sp-out"></div>
+  <p class="note" id="sp-note"></p>
+
+  <hr class="sep">
+
+  <h2>Reverse: target noise reduction → required speed</h2>
+  <p class="sub">How far down must the speed go to achieve a wanted reduction in level?</p>
+  <div class="grid">
+    <div class="field"><label>Target reduction ΔL — dB</label><input type="number" id="rv-dl" value="10" step="0.5"></div>
+    <div class="field"><label>Reference speed n₁ (%)</label><input type="number" id="rv-n1" value="100" step="1" min="1"></div>
+    <div class="field"><label>Factor k</label><input type="number" id="rv-k" value="50" step="0.1" min="0.1"></div>
+  </div>
+  <div class="results" id="rv-out"></div>
+  <p class="note">Enter a positive ΔL for a reduction (quieter) — a negative value for an increase (louder). Rule-of-thumb check with k = 50: −5 dB ≈ 20 % slower, −8 dB ≈ 30 % slower, half speed ≈ −15 dB.</p>
+</section>
+
+<!-- ================= FIND FACTOR ================= -->
+<section class="panel" id="panel-fit">
+  <h2>Find the actual factor k from measurements</h2>
+  <p class="sub">Enter levels at two or more speeds. A least-squares fit of Lw = a + k·log₁₀(v/100) gives the factor that matches <em>your</em> fan. Measured levels may be sound power (Lw) or sound pressure (Lp) — Lp points are converted to Lw at the given distance before fitting (the factor k itself is unaffected).</p>
+  <div class="formula">L<sub>w</sub>(v) = a + k · log₁₀(v / 100)</div>
+
+  <div class="mode-toggle" id="fit-type-toggle">
+    <label class="on"><input type="radio" name="fit-type" value="lw" checked> Points are Lw (sound power)</label>
+    <label><input type="radio" name="fit-type" value="lp"> Points are Lp (sound pressure at distance)</label>
+  </div>
+  <div class="grid" style="max-width:280px">
+    <div class="field hidden" id="fit-r-field"><label>Distance for Lp points — m</label><input type="number" id="fit-r" value="2" step="0.1" min="0.1"></div>
+  </div>
+
+  <table id="fit-table" style="margin-top:.6rem">
+    <thead><tr>
+      <th style="width:28%">Speed v (%)</th>
+      <th style="width:26%">Level — dB(A)</th>
+      <th style="width:20%">Lw used</th>
+      <th style="width:20%">Predicted Lw</th>
+      <th style="width:6%"></th>
+    </tr></thead>
+    <tbody></tbody>
+  </table>
+  <div class="actions">
+    <button class="btn ghost" id="fit-add">+ Add point</button>
+    <button class="btn primary" id="fit-calc">Fit factor</button>
+    <button class="btn ghost" id="fit-example">Load example</button>
+  </div>
+
+  <div class="results" id="fit-out"></div>
+  <table id="fit-details" style="display:none;margin-top:1rem">
+    <thead><tr><th>Speed (%)</th><th>Lw used</th><th>Lw fitted</th><th>Residual</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p class="note" id="fit-note"></p>
+</section>
+
+<!-- ================= LW <-> LP ================= -->
+<section class="panel" id="panel-distance">
+  <h2>Sound power ⇄ sound pressure</h2>
+  <p class="sub">Convert between the datasheet value Lw(A) and the Lp(A) a sound meter reads, at an arbitrary distance (hemispherical radiation, e.g. outdoors or free over a reflecting plane).</p>
+  <div class="formula">L<sub>p</sub> = L<sub>w</sub> − 20 · log₁₀(r) − 8 &nbsp;&nbsp;⇄&nbsp;&nbsp; L<sub>w</sub> = L<sub>p</sub> + 20 · log₁₀(r) + 8 &nbsp;&nbsp;(r in metres)</div>
+
+  <div class="mode-toggle" id="di-mode-toggle">
+    <label class="on"><input type="radio" name="di-mode" value="lw" checked> I know Lw → find Lp</label>
+    <label><input type="radio" name="di-mode" value="lp"> I know Lp at a distance → find Lw</label>
+  </div>
+
+  <div class="grid">
+    <div class="field" id="di-lw-field"><label>Sound power Lw — dB(A)</label><input type="number" id="di-lw" value="80" step="0.1"></div>
+    <div class="field hidden" id="di-lp-field"><label>Sound pressure Lp — dB(A)</label><input type="number" id="di-lp" value="66" step="0.1"></div>
+    <div class="field"><label>Distance r — m</label><input type="number" id="di-r" value="2" step="0.1" min="0.1"></div>
+  </div>
+  <div class="results" id="di-out"></div>
+  <p class="note">Every doubling of distance costs ~6 dB. Indoors, the reverberant field eventually flattens the curve — this estimate assumes free-field hemispherical propagation.</p>
+</section>
+
+<!-- ================= PROFILE ================= -->
+<section class="panel" id="panel-profile">
+  <h2>Lp(A) at several distances</h2>
+  <p class="sub">Enter Lw (sound power) — or Lp together with the distance where it was measured/quoted — and get the sound pressure at each distance in the list. The chart shows the full distance decay curve, with your listed distances marked as points.</p>
+  <div class="formula">L<sub>p</sub>(r) = L<sub>w</sub> − 20 · log₁₀(r) − 8</div>
+
+  <div class="mode-toggle" id="pf-type-toggle">
+    <label class="on"><input type="radio" name="pf-type" value="lw" checked> I know Lw</label>
+    <label><input type="radio" name="pf-type" value="lp"> I know Lp at a distance</label>
+  </div>
+
+  <div class="grid" style="max-width:420px">
+    <div class="field" id="pf-val-field"><label id="pf-val-label">Sound power Lw — dB(A)</label><input type="number" id="pf-val" value="80" step="0.1"></div>
+    <div class="field hidden" id="pf-r-field"><label>Distance of that Lp — m</label><input type="number" id="pf-r" value="2" step="0.1" min="0.1"></div>
+  </div>
+
+  <table id="pf-table" style="margin-top:1rem">
+    <thead><tr><th style="width:45%">Distance r (m)</th><th style="width:45%">Lp(A)</th><th style="width:10%"></th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <div class="actions">
+    <button class="btn ghost" id="pf-add">+ Add distance</button>
+    <button class="btn ghost" id="pf-defaults">Reset distances</button>
+  </div>
+  <div class="results" id="pf-out"></div>
+  <div class="chart-wrap"><svg id="pf-chart" viewBox="0 0 640 360" aria-label="Lp versus distance"></svg></div>
+  <p class="note">Distances don’t need to be in order — each row is evaluated independently. The curve assumes free-field hemispherical propagation. The x-axis scales automatically to your largest distance.</p>
+</section>
+
+<!-- ================= SUM ================= -->
+<section class="panel" id="panel-sum">
+  <h2>Combine several fans (logarithmic addition)</h2>
+  <p class="sub">Add sound levels from multiple sources — e.g. several Lp(A) readings at the same distance, or several Lw values. You can mix levels freely; they are all just dB.</p>
+  <div class="formula">L<sub>total</sub> = 10 · log₁₀( Σ 10^(Lᵢ/10) )</div>
+
+  <div class="grid" style="max-width:480px">
+    <div class="field"><label>Quick add: N identical fans</label><input type="number" id="su-n" value="4" step="1" min="1"></div>
+    <div class="field"><label>Level of each — dB(A)</label><input type="number" id="su-l" value="62" step="0.1"></div>
+    <div class="field" style="align-self:end"><button class="btn primary" id="su-quick">Add</button></div>
+  </div>
+
+  <table id="sum-table" style="margin-top:1rem">
+    <thead><tr><th style="width:75%">Level — dB(A)</th><th style="width:6%"></th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <div class="actions">
+    <button class="btn ghost" id="sum-add">+ Add level</button>
+    <button class="btn primary" id="sum-calc">Calculate sum</button>
+    <button class="btn ghost" id="sum-clear">Clear all</button>
+  </div>
+  <div class="results" id="sum-out"></div>
+  <p class="note">Two equal sources add 3 dB, four add 6 dB, ten add 10 dB. A source 10 dB below another contributes almost nothing.</p>
+</section>
+
+</div>
+
+<footer>
+  Engineering estimate for preliminary sizing — always verify against fan curves, standards (e.g. ISO 3744 / AMCA 300) and on-site measurements.<br>
+  Companion tool to the <a href="https://bergsgaard.github.io/HVLS_efficiency/">HVLS efficiency calculator</a>.
+</footer>
+
+<script>
+"use strict";
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const fmt = (x, d = 1) => Number.isFinite(x) ? x.toFixed(d) : "—";
+const log10 = Math.log10;
+const A_REF = 8; // hemispherical constant
+
+function toLw(value, type, r){
+  return type === "lp" ? value + 20 * log10(r) + A_REF : value;
+}
+function toLp(lw, r){
+  return lw - 20 * log10(r) - A_REF;
+}
+
+function kpis(el, items){
+  el.innerHTML = items.map(i =>
+    `<div class="kpi${i.hl ? " hl" : ""}"><div class="t">${i.t}</div><div class="v">${i.v}</div></div>`
+  ).join("");
+}
+function badge(r2){
+  if (r2 >= 0.98) return '<span class="badge ok">excellent fit</span>';
+  if (r2 >= 0.9)  return '<span class="badge mid">good fit</span>';
+  return '<span class="badge err">poor fit</span>';
+}
+
+/* ---------- tabs ---------- */
+document.querySelectorAll("nav.tabs button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("nav.tabs button").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    $("panel-" + btn.dataset.tab).classList.add("active");
+  });
+});
+
+/* ---------- mode toggles (highlight selected + show/hide fields) ---------- */
+function wireToggle(groupId, inputName, onChange){
+  const labels = document.querySelectorAll("#" + groupId + " label");
+  document.querySelectorAll('input[name="' + inputName + '"]').forEach(rad => {
+    rad.addEventListener("change", () => {
+      labels.forEach(l => l.classList.toggle("on", l.querySelector("input").checked));
+      onChange(rad.value);
+    });
+  });
+}
+
+/* ---------- speed -> noise ---------- */
+wireToggle("sp-type-toggle", "sp-type", () => calcSpeed());
+["sp-lw1","sp-n1","sp-n2","sp-k","sp-r"].forEach(id => $(id).addEventListener("input", calcSpeed));
+
+function calcSpeed(){
+  const type = document.querySelector('input[name="sp-type"]:checked').value;
+  $("sp-r-field").classList.toggle("hidden", type !== "lp");
+  $("sp-lbl").textContent = type === "lp" ? "Sound pressure Lp — dB(A)" : "Sound power Lw — dB(A)";
+
+  const raw = parseFloat($("sp-lw1").value);
+  const n1  = parseFloat($("sp-n1").value);
+  const n2  = parseFloat($("sp-n2").value);
+  const k   = parseFloat($("sp-k").value);
+  const r   = parseFloat($("sp-r").value);
+
+  if (![raw,n1,n2,k].every(Number.isFinite) || n1 <= 0 || n2 <= 0 || k <= 0 || (type === "lp" && !(r > 0))){
+    kpis($("sp-out"), [{t:"Result", v:"—"}]); $("sp-note").textContent = ""; return;
+  }
+
+  const lw1 = toLw(raw, type, r);
+  const dl  = k * log10(n2 / n1);
+  const lw2 = lw1 + dl;
+  const lp2 = toLp(lw2, r);
+
+  const mainLabel = type === "lp" ? "New Lp at " + fmt(r,1) + " m" : "New Lw";
+  const mainVal   = type === "lp" ? fmt(lp2) + " dB(A)" : fmt(lw2) + " dB(A)";
+  const items = [
+    {t:"ΔL (change)",        v:(dl >= 0 ? "+" : "") + fmt(dl) + " dB"},
+    {t:mainLabel,            v:mainVal, hl:true},
+    {t:"New Lw (sound power)", v:fmt(lw2) + " dB(A)"},
+  ];
+  if (type === "lp") items.splice(2, 0, {t:"New Lp at 2 m (default)", v:fmt(toLp(lw2, 2)) + " dB(A)"});
+  kpis($("sp-out"), items);
+  $("sp-note").textContent = type === "lp"
+    ? "Input Lp " + fmt(raw) + " dB(A) at " + fmt(r,1) + " m corresponds to Lw " + fmt(lw1) + " dB(A)."
+    : "";
+}
+
+/* ---------- reverse ---------- */
+["rv-dl","rv-n1","rv-k"].forEach(id => $(id).addEventListener("input", calcReverse));
+
+function calcReverse(){
+  const dl = parseFloat($("rv-dl").value);   // positive = reduction (quieter)
+  const n1 = parseFloat($("rv-n1").value);
+  const k  = parseFloat($("rv-k").value);
+  if (![dl,n1,k].every(Number.isFinite) || n1 <= 0 || k <= 0){
+    kpis($("rv-out"), [{t:"Result", v:"—"}]); return;
+  }
+  // reduction of |dl| dB -> speed DOWN: n2 = n1 * 10^(-dl/k)
+  const n2 = n1 * Math.pow(10, -dl / k);
+  const items = [
+    {t:"Required speed n₂", v:fmt(n2,1) + " %", hl:true},
+  ];
+  if (n2 > 100.05){
+    items.push({t:"Note", v:"Above the reference speed — the requested change implies running the fan faster than n₁."});
+  }
+  kpis($("rv-out"), items);
+}
+
+/* ---------- distance (bidirectional) ---------- */
+wireToggle("di-mode-toggle", "di-mode", mode => {
+  $("di-lw-field").classList.toggle("hidden", mode !== "lw");
+  $("di-lp-field").classList.toggle("hidden", mode !== "lp");
+  calcDistance();
+});
+["di-lw","di-lp","di-r"].forEach(id => $(id).addEventListener("input", calcDistance));
+
+function calcDistance(){
+  const mode = document.querySelector('input[name="di-mode"]:checked').value;
+  const r = parseFloat($("di-r").value);
+  if (!(r > 0)){ kpis($("di-out"), [{t:"Result", v:"—"}]); return; }
+
+  if (mode === "lw"){
+    const lw = parseFloat($("di-lw").value);
+    if (!Number.isFinite(lw)){ kpis($("di-out"), [{t:"Result", v:"—"}]); return; }
+    const lp = toLp(lw, r);
+    kpis($("di-out"), [
+      {t:"Lp at " + fmt(r,1) + " m", v:fmt(lp) + " dB(A)", hl:true},
+      {t:"Distance attenuation",      v:"−" + fmt(20 * log10(r) + A_REF) + " dB"},
+      {t:"Lp at 1 m (reference)",     v:fmt(toLp(lw, 1)) + " dB(A)"},
+    ]);
+  } else {
+    const lp = parseFloat($("di-lp").value);
+    if (!Number.isFinite(lp)){ kpis($("di-out"), [{t:"Result", v:"—"}]); return; }
+    const lw = toLw(lp, "lp", r);
+    kpis($("di-out"), [
+      {t:"Lw (sound power)", v:fmt(lw) + " dB(A)", hl:true},
+      {t:"Added at " + fmt(r,1) + " m", v:"+" + fmt(20 * log10(r) + A_REF) + " dB"},
+      {t:"Lp at 1 m (reference)", v:fmt(toLp(lw, 1)) + " dB(A)"},
+    ]);
+  }
+}
+
+/* ---------- factor fitting ---------- */
+const fitBody = document.querySelector("#fit-table tbody");
+function fitRow(v = "", lvl = ""){
+  const tr = document.createElement("tr");
+  tr.innerHTML =
+    `<td><input type="number" step="1" min="1" value="${v}" class="f-v" placeholder="e.g. 100"></td>` +
+    `<td><input type="number" step="0.1" value="${lvl}" class="f-lw" placeholder="e.g. 80"></td>` +
+    `<td class="res f-used">—</td>` +
+    `<td class="res f-pred">—</td>` +
+    `<td><button class="rowbtn" title="Remove point">×</button></td>`;
+  tr.querySelector(".rowbtn").addEventListener("click", () => { tr.remove(); calcFit(); });
+  tr.querySelectorAll("input").forEach(inp => inp.addEventListener("input", calcFit));
+  fitBody.appendChild(tr);
+}
+$("fit-add").addEventListener("click", () => { fitRow(); calcFit(); });
+$("fit-example").addEventListener("click", () => {
+  fitBody.innerHTML = "";
+  fitRow(100, 80); fitRow(50, 65);
+  calcFit();
+});
+fitRow(100, 80); fitRow(50, 65);
+
+wireToggle("fit-type-toggle", "fit-type", () => calcFit());
+$("fit-r").addEventListener("input", calcFit);
+$("fit-calc").addEventListener("click", calcFit);
+
+function calcFit(){
+  const type = document.querySelector('input[name="fit-type"]:checked').value;
+  $("fit-r-field").classList.toggle("hidden", type !== "lp");
+  const r = parseFloat($("fit-r").value);
+  if (type === "lp" && !(r > 0)){
+    kpis($("fit-out"), [{t:"Fit result", v:"Enter Lp distance"}]);
+    return;
+  }
+
+  const pts = [];
+  fitBody.querySelectorAll("tr").forEach(tr => {
+    const v   = parseFloat(tr.querySelector(".f-v").value);
+    const lvl = parseFloat(tr.querySelector(".f-lw").value);
+    if (Number.isFinite(v) && Number.isFinite(lvl) && v > 0){
+      const lw = toLw(lvl, type, r);
+      pts.push({v, lw, x: log10(v / 100)});
+    }
+  });
+
+  // clear helper columns
+  fitBody.querySelectorAll("tr").forEach(tr => {
+    tr.querySelector(".f-used").textContent = "—";
+    tr.querySelector(".f-pred").textContent = "—";
+  });
+
+  if (pts.length < 2){
+    kpis($("fit-out"), [{t:"Fit result", v:"Need ≥ 2 points"}]);
+    $("fit-details").style.display = "none";
+    $("fit-note").textContent = "";
+    return;
+  }
+
+  const n = pts.length;
+  const mx = pts.reduce((s,p) => s + p.x, 0) / n;
+  const my = pts.reduce((s,p) => s + p.lw, 0) / n;
+  let sxx = 0, sxy = 0;
+  pts.forEach(p => { sxx += (p.x - mx) ** 2; sxy += (p.x - mx) * (p.lw - my); });
+
+  if (sxx < 1e-12){
+    kpis($("fit-out"), [{t:"Fit result", v:"Speeds must differ"}]);
+    $("fit-note").textContent = "At least two different speed values are needed for a fit.";
+    return;
+  }
+
+  const k  = sxy / sxx;
+  const a  = my - k * mx;                 // = Lw at 100 %
+  let ssr = 0, sst = 0;
+  pts.forEach(p => {
+    p.pred = a + k * p.x;
+    ssr += (p.lw - p.pred) ** 2;
+    sst += (p.lw - my) ** 2;
+  });
+  const r2 = sst > 0 ? 1 - ssr / sst : 1;
+
+  // fill helper columns
+  let idx = 0;
+  fitBody.querySelectorAll("tr").forEach(tr => {
+    const v = parseFloat(tr.querySelector(".f-v").value);
+    const p = pts[idx];
+    if (Number.isFinite(v) && v > 0 && p && p.v === v){
+      tr.querySelector(".f-used").textContent = fmt(p.lw);
+      tr.querySelector(".f-pred").textContent = fmt(p.pred);
+      idx++;
+    }
+  });
+
+  // detail table
+  const dtb = document.querySelector("#fit-details tbody");
+  dtb.innerHTML = pts.map(p =>
+    `<tr><td>${fmt(p.v,0)}</td><td>${fmt(p.lw)}</td><td>${fmt(p.pred)}</td>` +
+    `<td class="res${Math.abs(p.lw - p.pred) > 2 ? " bad" : ""}">${(p.lw - p.pred >= 0 ? "+" : "") + fmt(p.lw - p.pred)} dB</td></tr>`
+  ).join("");
+  $("fit-details").style.display = "";
+
+  kpis($("fit-out"), [
+    {t:"Fitted factor k", v:fmt(k, 2), hl:true},
+    {t:"Lw at 100 % (intercept a)", v:fmt(a) + " dB(A)"},
+    {t:"R² (fit quality)", v:fmt(r2, 3) + badge(r2)},
+  ]);
+
+  let note = "Model: Lw = " + fmt(a) + " + " + fmt(k,2) + " · log₁₀(v/100). ";
+  if (type === "lp") note += "Lp points were converted to Lw at " + fmt(r,1) + " m (constant shift, k unaffected). ";
+  if (pts.length === 2){
+    note += "With only two points the fit passes exactly through both — collect more speeds for a trustworthy k.";
+  } else {
+    const worst = pts.reduce((w,p) => Math.abs(p.lw - p.pred) > Math.abs(w) ? p.lw - p.pred : w, 0);
+    note += "Largest deviation from the fitted line: " + (worst >= 0 ? "+" : "") + fmt(worst) + " dB.";
+  }
+  if (r2 < 0.9) note += " The low R² suggests the fan does not follow a pure k·log(speed) law across this range.";
+  $("fit-note").textContent = note;
+
+  // convenience: push fitted k into the other tabs
+  const kStr = fmt(k, 2);
+  $("sp-k").value = kStr;
+  $("rv-k").value = kStr;
+  calcSpeed(); calcReverse();
+}
+
+/* ---------- Lp profile + chart ---------- */
+const pfBody = document.querySelector("#pf-table tbody");
+const PF_DEFAULTS = [1, 2, 3, 5, 10, 15, 20];
+
+function pfRow(r = ""){
+  const tr = document.createElement("tr");
+  tr.innerHTML =
+    `<td><input type="number" step="0.1" min="0.1" value="${r}" class="pf-r" placeholder="metres"></td>` +
+    `<td class="res pf-lp">—</td>` +
+    `<td><button class="rowbtn" title="Remove distance">×</button></td>`;
+  tr.querySelector(".rowbtn").addEventListener("click", () => { tr.remove(); calcProfile(); });
+  tr.querySelector("input").addEventListener("input", calcProfile);
+  pfBody.appendChild(tr);
+}
+$("pf-add").addEventListener("click", () => { pfRow(""); calcProfile(); });
+$("pf-defaults").addEventListener("click", () => {
+  pfBody.innerHTML = "";
+  PF_DEFAULTS.forEach(d => pfRow(d));
+  calcProfile();
+});
+PF_DEFAULTS.forEach(d => pfRow(d));
+
+wireToggle("pf-type-toggle", "pf-type", () => {
+  const lpMode = document.querySelector('input[name="pf-type"]:checked').value === "lp";
+  $("pf-r-field").classList.toggle("hidden", !lpMode);
+  $("pf-val-label").textContent = lpMode ? "Sound pressure Lp — dB(A)" : "Sound power Lw — dB(A)";
+  calcProfile();
+});
+["pf-val","pf-r"].forEach(id => $(id).addEventListener("input", calcProfile));
+
+function niceTicks(min, max, count = 7){
+  const span = max - min;
+  if (span <= 0) return [min];
+  const raw = span / count;
+  const mag = Math.pow(10, Math.floor(log10(raw)));
+  const norm = raw / mag;
+  const step = (norm >= 5 ? 10 : norm >= 2 ? 5 : norm >= 1 ? 2 : 1) * mag;
+  const start = Math.ceil(min / step) * step;
+  const ticks = [];
+  for (let t = start; t <= max + 1e-9; t += step) ticks.push(+t.toFixed(6));
+  return ticks;
+}
+
+/* logarithmic x ticks: 1-2-3-5-7 series in every decade, scaling to any range */
+function logTicks(min, max){
+  const ticks = [];
+  const eStart = Math.floor(log10(min));
+  const eEnd = Math.ceil(log10(max));
+  for (let e = eStart; e <= eEnd; e++){
+    const base = Math.pow(10, e);
+    for (const m of [1, 2, 3, 5, 7]){
+      const t = m * base;
+      if (t >= min * 0.999 && t <= max * 1.001) ticks.push(+t.toPrecision(12));
+    }
+  }
+  return ticks;
+}
+
+function calcProfile(){
+  const lpMode = document.querySelector('input[name="pf-type"]:checked').value === "lp";
+  const val = parseFloat($("pf-val").value);
+  const rRef = parseFloat($("pf-r").value);
+  if (!Number.isFinite(val) || (lpMode && !(rRef > 0))){
+    pfBody.querySelectorAll("tr").forEach(tr => tr.querySelector(".pf-lp").textContent = "—");
+    drawChart([], null);
+    kpis($("pf-out"), []); return;
+  }
+  const lw = toLw(val, lpMode ? "lp" : "lw", rRef);
+  const rows = [];
+  let shown = 0;
+  pfBody.querySelectorAll("tr").forEach(tr => {
+    const r = parseFloat(tr.querySelector(".pf-r").value);
+    const cell = tr.querySelector(".pf-lp");
+    if (Number.isFinite(r) && r > 0){
+      const lp = toLp(lw, r);
+      cell.textContent = fmt(lp) + " dB(A)";
+      rows.push({r, lp});
+      shown++;
+    } else {
+      cell.textContent = "—";
+    }
+  });
+  kpis($("pf-out"), [
+    {t:lpMode ? "Derived Lw" : "Lw (input)", v:fmt(lw) + " dB(A)"},
+    {t:"Lp at 2 m", v:fmt(toLp(lw, 2)) + " dB(A)", hl:true},
+    {t:"Distances evaluated", v:String(shown)},
+  ]);
+  drawChart(rows, lw);
+}
+
+/* SVG line chart: Lp vs distance */
+function drawChart(rows, lw){
+  const svg = $("pf-chart");
+  const W = 640, H = 360;
+  const M = {top:44, right:26, bottom:52, left:64};
+  const iw = W - M.left - M.right, ih = H - M.top - M.bottom;
+  const NS = "http://www.w3.org/2000/svg";
+
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  const el = (name, attrs, text) => {
+    const e = document.createElementNS(NS, name);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    svg.appendChild(e);
+    return e;
+  };
+
+  el("text", {x:W/2, y:24, "text-anchor":"middle", "font-size":15, "font-weight":600,
+    fill:"#5836d9"}, "Sound pressure vs distance");
+  el("text", {x:W/2, y:40, "text-anchor":"middle", "font-size":11, fill:"#6f6c7a"},
+    "Hemispherical free field · Lp = Lw − 20·log₁₀(r) − 8");
+
+  if (!rows.length || !Number.isFinite(lw)){
+    el("text", {x:W/2, y:H/2, "text-anchor":"middle", "font-size":13, fill:"#6f6c7a"},
+      "Enter a level to see the curve");
+    return;
+  }
+
+  // curve sampled over rMin .. max(r)*1.1 (log-spaced) — rMax follows your data
+  const rMaxData = Math.max(...rows.map(p => p.r));
+  const rMin = Math.min(0.5, rMaxData * 0.05);
+  const rMax = rMaxData * 1.1;
+  const curve = [];
+  const STEPS = 150;
+  for (let i = 0; i <= STEPS; i++){
+    const r = rMin * Math.pow(rMax / rMin, i / STEPS);
+    curve.push({r, lp: toLp(lw, r)});
+  }
+
+  // y-range from curve + rows, padded
+  let lo = Math.min(...curve.map(p => p.lp), ...rows.map(p => p.lp));
+  let hi = Math.max(...curve.map(p => p.lp), ...rows.map(p => p.lp));
+  const yPad = Math.max(2, (hi - lo) * 0.08);
+  lo -= yPad; hi += yPad;
+
+  const xScale = r => M.left + (log10(r) - log10(rMin)) /
+                      (log10(rMax) - log10(rMin)) * iw;
+  const yScale = v => M.top + (hi - v) / (hi - lo) * ih;
+
+  // gridlines + tick labels — generated dynamically for any distance range
+  const XTICKS = logTicks(rMin, rMax);
+  // thin out if too crowded
+  const maxTicks = 12;
+  const stride = Math.max(1, Math.ceil(XTICKS.length / maxTicks));
+  const xShown = XTICKS.filter((_, i) => i % stride === 0);
+
+  xShown.forEach(t => {
+    const x = xScale(t);
+    el("line", {x1:x, y1:M.top, x2:x, y2:M.top + ih, stroke:"#e4e1ef", "stroke-width":1});
+    el("text", {x:x, y:M.top + ih + 18, "text-anchor":"middle", "font-size":11, fill:"#6f6c7a"},
+      t >= 100 ? String(Math.round(t)) : String(t));
+  });
+  niceTicks(lo, hi, 7).forEach(t => {
+    const y = yScale(t);
+    el("line", {x1:M.left, y1:y, x2:M.left + iw, y2:y, stroke:"#e4e1ef", "stroke-width":1});
+    el("text", {x:M.left - 8, y:y + 4, "text-anchor":"end", "font-size":11, fill:"#6f6c7a"}, fmt(t,0));
+  });
+
+  // axis labels
+  el("text", {x:W/2, y:H - 10, "text-anchor":"middle", "font-size":12, fill:"#1c1b22"}, "Distance r (m) — logarithmic scale");
+  el("text", {transform:"translate(16," + (M.top + ih/2) + ") rotate(-90)", "text-anchor":"middle",
+    "font-size":12, fill:"#1c1b22"}, "Lp — dB(A)");
+
+  // curve
+  const path = curve.map((p,i) => (i ? "L" : "M") + xScale(p.r).toFixed(2) + " " + yScale(p.lp).toFixed(2)).join(" ");
+  el("path", {d:path, fill:"none", stroke:"#6d4aff", "stroke-width":2.5, "stroke-linecap":"round"});
+
+  // listed distances as dots + value labels
+  rows.forEach(p => {
+    const x = xScale(p.r), y = yScale(p.lp);
+    el("circle", {cx:x, cy:y, r:4, fill:"#6d4aff", stroke:"#fff", "stroke-width":1.5});
+    el("text", {x:x, y:y - 9, "text-anchor":"middle", "font-size":10, fill:"#5836d9"}, fmt(p.lp));
+  });
+}
+
+/* ---------- multi-fan sum ---------- */
+const sumBody = document.querySelector("#sum-table tbody");
+function sumRow(v = ""){
+  const tr = document.createElement("tr");
+  tr.innerHTML =
+    `<td><input type="number" step="0.1" value="${v}" class="s-l" placeholder="e.g. 62"></td>` +
+    `<td><button class="rowbtn" title="Remove">×</button></td>`;
+  tr.querySelector(".rowbtn").addEventListener("click", () => { tr.remove(); calcSum(); });
+  tr.querySelector("input").addEventListener("input", calcSum);
+  sumBody.appendChild(tr);
+}
+$("sum-add").addEventListener("click", () => { sumRow(); calcSum(); });
+$("sum-clear").addEventListener("click", () => { sumBody.innerHTML = ""; kpis($("sum-out"), []); });
+$("su-quick").addEventListener("click", () => {
+  const n = parseInt($("su-n").value, 10);
+  const l = parseFloat($("su-l").value);
+  if (!Number.isFinite(n) || n < 1 || !Number.isFinite(l)) return;
+  for (let i = 0; i < n; i++) sumRow(l);
+  calcSum();
+});
+$("sum-calc").addEventListener("click", calcSum);
+sumRow(62); sumRow(62); sumRow(62); sumRow(62);
+
+function calcSum(){
+  const vals = [];
+  sumBody.querySelectorAll("input").forEach(inp => {
+    const v = parseFloat(inp.value);
+    if (Number.isFinite(v)) vals.push(v);
+  });
+  if (!vals.length){ kpis($("sum-out"), []); return; }
+  const total = 10 * log10(vals.reduce((s,v) => s + Math.pow(10, v / 10), 0));
+  const lmax = Math.max(...vals);
+  const nEquiv = vals.reduce((s,v) => s + Math.pow(10, (v - lmax) / 10), 0);
+  kpis($("sum-out"), [
+    {t:"Total level", v:fmt(total) + " dB(A)", hl:true},
+    {t:"Number of sources", v:String(vals.length)},
+    {t:"↑ vs. loudest single", v:"+" + fmt(total - lmax) + " dB"},
+    {t:"Equivalent identical fans", v:fmt(nEquiv,1) + " × " + fmt(lmax) + " dB(A)"},
+  ]);
+}
+
+/* ---------- init: each module guarded so one error can't block the rest ---------- */
+[calcSpeed, calcReverse, calcDistance, calcFit, calcProfile, calcSum].forEach(fn => {
+  try { fn(); } catch (e) { console.error("Init error in " + fn.name + ":", e); }
+});
+</script>
+</body>
+</html>
